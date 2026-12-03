@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>My Budget</title>
+
+  <!-- iOS Safari PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="My Budget" />
+  <meta name="theme-color" content="#0B0F19" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <!-- Icons & Manifest -->
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sticky Top Header with Month Switcher -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+              <line x1="2" y1="10" x2="22" y2="10"></line>
+            </svg>
+          </div>
+          <div>
+            <h1 class="app-title">My Budget</h1>
+            <span class="currency-badge">EGP Monthly Plan</span>
+          </div>
+        </div>
+
+        <!-- Month Selector Control -->
+        <div class="month-switcher" role="group" aria-label="Select Month">
+          <button type="button" id="prevMonthBtn" class="icon-btn" aria-label="Previous Month">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <button type="button" id="currentMonthLabel" class="month-label-btn" title="Jump to Current Month">
+            December 2026
+          </button>
+          <button type="button" id="nextMonthBtn" class="icon-btn" aria-label="Next Month">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Past Month Banner (Hidden on active current month) -->
+      <div id="pastMonthBanner" class="past-month-banner hidden">
+        <span>Viewing archived record</span>
+        <button type="button" id="jumpToCurrentBtn" class="jump-btn">Return to Current Month</button>
+      </div>
+    </header>
+
+    <!-- Main Content Views -->
+    <main class="app-main">
+      <!-- VIEW 1: DASHBOARD -->
+      <section id="dashboardView" class="view active" aria-labelledby="navDashboard">
+        <!-- Hero Overview Card -->
+        <div class="hero-card">
+          <div class="hero-top">
+            <div>
+              <p class="hero-label">Remaining Balance</p>
+              <div class="hero-balance" id="totalRemainingDisplay">9,000 <span class="egp">EGP</span></div>
+            </div>
+            <div class="hero-pill" id="overallStatusPill">On Track</div>
+          </div>
+
+          <!-- Overall Progress Bar -->
+          <div class="progress-wrapper">
+            <div class="progress-track hero-track">
+              <div class="progress-fill" id="overallProgressBar" style="width: 0%"></div>
+            </div>
+            <div class="progress-meta">
+              <span id="overallPercentText">0% used</span>
+              <span id="totalBudgetText">Budget: 9,000 EGP</span>
+            </div>
+          </div>
+
+          <!-- Spent vs Budget Mini Stats -->
+          <div class="hero-stats">
+            <div class="stat-box">
+              <span class="stat-label">Monthly Budget</span>
+              <span class="stat-value">9,000 EGP</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-box">
+              <span class="stat-label">Total Spent</span>
+              <span class="stat-value spent-val" id="totalSpentDisplay">0 EGP</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Warnings Strip (Dynamically populated if any category >= 80%) -->
+        <div id="warningsContainer" class="warnings-container hidden"></div>
+
+        <!-- Section Title -->
+        <div class="section-header">
+          <h2>Budget Categories</h2>
+          <span class="section-sub">7 Fixed Allocations</span>
+        </div>
+
+        <!-- 7 Categories List -->
+        <div id="categoriesList" class="categories-list"></div>
+      </section>
+
+      <!-- VIEW 2: TRANSACTION HISTORY -->
+      <section id="historyView" class="view" aria-labelledby="navHistory">
+        <div class="section-header history-header">
+          <div>
+            <h2>Expense History</h2>
+            <span class="section-sub" id="historyCountText">0 transactions</span>
+          </div>
+        </div>
+
+        <!-- Horizontal Scrollable Category Filter Pills -->
+        <div class="filter-scroll" id="categoryFilterBar" role="tablist" aria-label="Filter expenses by category">
+          <!-- Dynamically populated -->
+        </div>
+
+        <!-- Filtered Summary Bar -->
+        <div class="filter-summary-bar" id="filterSummaryBar">
+          <span id="filterSummaryLabel">All Categories</span>
+          <strong id="filterSummaryTotal">0 EGP</strong>
+        </div>
+
+        <!-- Transactions List -->
+        <div id="transactionsList" class="transactions-list"></div>
+      </section>
+    </main>
+
+    <!-- Bottom iPhone Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Main Navigation">
+      <button type="button" id="navDashboard" class="nav-item active" data-view="dashboardView">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+        <span>Dashboard</span>
+      </button>
+
+      <!-- Central Prominent Add Expense Button -->
+      <button type="button" id="openAddModalBtn" class="nav-add-btn" aria-label="Add Expense">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+
+      <button type="button" id="navHistory" class="nav-item" data-view="historyView">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+        <span>History</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ADD / EDIT EXPENSE BOTTOM SHEET MODAL -->
+  <div id="expenseModalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="modalTitle">Add Expense</h3>
+        <button type="button" id="closeExpenseModalBtn" class="close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="expenseForm" novalidate>
+        <input type="hidden" id="editExpenseId" value="" />
+
+        <!-- Amount Input -->
+        <div class="form-group">
+          <label for="expenseAmount">Amount (EGP)</label>
+          <div class="amount-input-wrap">
+            <span class="currency-prefix">EGP</span>
+            <input
+              type="number"
+              id="expenseAmount"
+              inputmode="decimal"
+              step="0.01"
+              min="0.01"
+              placeholder="0.00"
+              required
+            />
+          </div>
+          <p id="amountError" class="field-error hidden">Please enter a valid amount greater than 0.</p>
+        </div>
+
+        <!-- Category Selection Grid -->
+        <div class="form-group">
+          <label>Select Category</label>
+          <div id="modalCategoryGrid" class="modal-category-grid"></div>
+          <div id="selectedCategoryHint" class="category-balance-hint"></div>
+        </div>
+
+        <!-- Optional Description -->
+        <div class="form-group">
+          <label for="expenseDescription">Description <span class="optional-tag">(Optional)</span></label>
+          <input
+            type="text"
+            id="expenseDescription"
+            maxlength="80"
+            placeholder="e.g., Lunch, Metro card, Electricity bill..."
+          />
+        </div>
+
+        <!-- Auto Timestamp Info -->
+        <div class="timestamp-note" id="timestampDisplay">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span id="timestampText">Recorded automatically upon saving</span>
+        </div>
+
+        <button type="submit" id="saveExpenseBtn" class="primary-submit-btn">Save Expense</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- OVER-BUDGET CONFIRMATION MODAL -->
+  <div id="overBudgetOverlay" class="modal-overlay center-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="overBudgetTitle">
+    <div class="confirm-dialog">
+      <div class="confirm-icon warning-pulse">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+      <h3 id="overBudgetTitle">Budget Limit Exceeded</h3>
+      <p id="overBudgetMessage" class="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="button" id="cancelOverBudgetBtn" class="btn-secondary">Cancel</button>
+        <button type="button" id="confirmOverBudgetBtn" class="btn-danger">Record Anyway</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE CONFIRMATION MODAL -->
+  <div id="deleteConfirmOverlay" class="modal-overlay center-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="deleteConfirmTitle">
+    <div class="confirm-dialog">
+      <div class="confirm-icon danger-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+      </div>
+      <h3 id="deleteConfirmTitle">Delete Expense?</h3>
+      <p id="deleteConfirmMessage" class="confirm-message">This amount will be restored to your category budget.</p>
+      <div class="confirm-actions">
+        <button type="button" id="cancelDeleteBtn" class="btn-secondary">Keep</button>
+        <button type="button" id="confirmDeleteBtn" class="btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
